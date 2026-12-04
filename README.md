@@ -16,6 +16,10 @@ This repository is separate from `recess-games` and does not touch it.
 
 `index.html` is built from the Chuckity parts of the Family World page, so both stay the same program. Change Chuckity there and rebuild instead of editing `index.html` by hand.
 
+## Publishing
+
+The page is served by GitHub Pages from the `gh-pages` branch at https://mistysue-hub.github.io/chuckity/. Keep `main` and `gh-pages` the same: `git push origin main main:gh-pages`.
+
 ## Who can use it
 
 Only Google accounts listed in the `allowed` collection of the Firestore database. To add someone: Firebase console → Firestore Database → `allowed` → Add document, with the document ID set to their email address in lower case. Add a boolean field `admin` set to `true` for a parent (a parent can see everyone's projects and remove any arcade game).
