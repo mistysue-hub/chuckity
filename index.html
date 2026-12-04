@@ -59,8 +59,14 @@
   .mk-tabs{display:flex;gap:4px;margin-left:8px}
   .mk-tabs button{border-radius:10px 10px 4px 4px;padding:6px 11px}
   button.go{background:#ff8fc4;color:#fff;border-color:#e86fab}
-  .mk-body{flex:1;display:grid;grid-template-columns:minmax(240px,26%) 1fr 1fr;min-height:0}
-  .mk-chat{display:flex;flex-direction:column;border-right:2px solid var(--line);background:#fff;min-height:0}
+  .mk-body{flex:1;display:grid;grid-template-columns:var(--mkA,26%) 8px var(--mkB,37%) 8px minmax(0,1fr);min-height:0}
+  .mk-body>*{min-width:0}
+  .mk-split{background:var(--line);cursor:col-resize;touch-action:none;position:relative}
+  .mk-split::after{content:'';position:absolute;left:3px;top:50%;width:2px;height:34px;margin-top:-17px;border-radius:2px;background:#fff;opacity:.9}
+  .mk-split:hover,.mk-split:focus-visible,.mk-split.on{background:#ff8fc4;outline:0}
+  .mk-body.drag{user-select:none;cursor:col-resize}
+  .mk-body.drag iframe,.mk-body.drag textarea{pointer-events:none}
+  .mk-chat{display:flex;flex-direction:column;background:#fff;min-height:0}
   .mk-msgs{flex:1;overflow:auto;padding:14px}
   .mk-msg{background:#f4ecff;border-radius:14px;padding:10px 12px;margin-bottom:10px;line-height:1.45;font-size:14.5px}
   .mk-msg b{color:var(--deep)}
@@ -83,7 +89,7 @@
   .mk-chat form{display:flex;gap:6px;padding:10px;border-top:2px solid var(--line)}
   .mk-code{min-height:0;background:#2e2748}
   #mkEd{width:100%;height:100%;resize:none;border:0;outline:0;padding:14px;background:#2e2748;color:#f3eaff;font:14px/1.55 ui-monospace,Consolas,Menlo,monospace;tab-size:2;white-space:pre;overflow:auto}
-  .mk-prev{min-height:0;background:#fff;border-left:2px solid var(--line);display:flex;flex-direction:column}
+  .mk-prev{min-height:0;background:#fff;display:flex;flex-direction:column}
   .mk-prev div{padding:6px 12px;font-weight:800;font-size:13px;border-bottom:2px solid var(--line)}
   #mkFrame{flex:1;width:100%;border:0}
   #mkProjects{display:none;position:absolute;left:12px;top:58px;width:min(400px,94vw);max-height:70vh;overflow:auto;padding:14px 16px;z-index:5}
@@ -99,7 +105,7 @@
   .as-row img,.as-row .note{width:40px;height:40px;border-radius:8px;object-fit:cover;background:#f4ecff;display:grid;place-items:center;font-size:20px;flex:none}
   .as-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:13.5px}
   .as-row button{padding:4px 8px;font-size:12.5px;border-radius:9px}
-  @media (max-width:900px){ .mk-body{grid-template-columns:1fr;grid-template-rows:auto 1fr 1fr} .mk-msgs{max-height:120px} }
+  @media (max-width:900px){ .mk-body{grid-template-columns:1fr;grid-template-rows:auto 1fr 1fr} .mk-msgs{max-height:120px} .mk-split{display:none} }
 
   /* ---- standalone Chuckity.pro ---- */
   body{background:#f6efff}
@@ -165,7 +171,7 @@
     <div id="mkAsList"></div>
     <div class="hint" id="mkAsMsg"></div>
   </div>
-  <div class="mk-body">
+  <div class="mk-body" id="mkBody">
     <div class="mk-chat">
       <div class="mk-msgs" id="mkMsgs">
         <div class="mk-msg"><b>Helper</b><p id="mkHello">Checking whether the helper is available…</p></div>
@@ -173,7 +179,9 @@
       </div>
       <form id="mkChat"><input type="text" id="mkIn" disabled placeholder="Tell the helper your game idea…" maxlength="2000" aria-label="Message to the helper"><button id="mkSend" disabled>Send</button></form>
     </div>
+    <div class="mk-split" id="mkSplitA" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Drag to change the width of the helper and the code" title="Drag to change the widths. Double-click to put them back."></div>
     <div class="mk-code"><textarea id="mkEd" spellcheck="false" aria-label="Code editor"></textarea></div>
+    <div class="mk-split" id="mkSplitB" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Drag to change the width of the code and the game" title="Drag to change the widths. Double-click to put them back."></div>
     <div class="mk-prev"><div>Your game</div><iframe id="mkFrame" sandbox="allow-scripts" title="Game preview"></iframe><div id="mkErr" style="display:none;border-top:2px solid #ff8fc4;border-bottom:0;background:#fff0f5;color:#b0306a;font-weight:700"><span id="mkErrText" style="font-weight:600"></span> <button id="mkErrAsk" style="margin-left:6px;padding:3px 9px;font-size:12.5px">Ask the helper</button></div></div>
   </div>
 </div>
@@ -753,7 +761,8 @@ async function helperSend(text){
     const r=await cloud.sample(input,{cache:false, onText:o=>{ if(o&&o.text) renderHelper(body,o.text,false); }});
     const out=(r&&r.text)||''; renderHelper(body, out||'I did not get an answer. Try asking again.', true); if(out) chat.push({role:'assistant', content:out}); else chat.pop();
   }catch(e){ chat.pop(); const code=e&&e.code;
-    body.textContent = (e&&e.msg) ? e.msg : code==='not_granted' ? 'The helper is not available for this account here.' : code==='rate_limited' ? 'The helper is busy. Try again in a minute.' : 'The helper could not answer. Try again.'; }
+    body.textContent = (e&&e.msg) ? e.msg : code==='not_granted' ? 'The helper is not available for this account here.' : code==='rate_limited' ? 'The helper is busy. Try again in a minute.' : 'The helper could not answer. Try again.';
+    if(e&&e.detail){ const d=document.createElement('p'); d.style.cssText='font-size:12px;opacity:.75;margin-top:8px'; d.textContent='For a parent: '+e.detail; body.appendChild(d); } }
   helperBusy=false; $('mkSend').disabled=false;
 }
 $('mkChat').addEventListener('submit',e=>{ e.preventDefault(); const t=$('mkIn').value.trim(); if(!t||!cloud.sample||helperBusy) return; $('mkIn').value=''; helperSend(t); });
@@ -802,6 +811,39 @@ $('mkPub').onclick=()=>{
   if(JSON.stringify(body).length>230000){ toast('This game is too big for the arcade.'); return; }
   cloud.db.doc('arcade/'+id).set(body).then(()=>toast('Added to the arcade.')).catch(()=>toast('Could not add it to the arcade.'));
 };
+
+
+/* ---- the three columns (helper, code, game): drag the bars between them; the widths are remembered in this browser ---- */
+(function(){
+  const body=$('mkBody'), KEY='chuckityCols', MIN=[180,160,160], BARS=16;
+  let cols=null;                                   /* [helper, code] as fractions of the width; the game takes the rest */
+  try{ const v=JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&n>0&&n<1)) cols=v; }catch(e){}
+  const put=()=>{ if(cols){ body.style.setProperty('--mkA',(cols[0]*100).toFixed(2)+'%'); body.style.setProperty('--mkB',(cols[1]*100).toFixed(2)+'%'); } else { body.style.removeProperty('--mkA'); body.style.removeProperty('--mkB'); } };
+  const keep=()=>{ try{ cols?localStorage.setItem(KEY,JSON.stringify(cols)):localStorage.removeItem(KEY); }catch(e){} };
+  const now=()=>{ const k=body.children; return [k[0].getBoundingClientRect().width, k[2].getBoundingClientRect().width, k[4].getBoundingClientRect().width]; };
+  /* move bar i (0 = helper|code, 1 = code|game) by dx pixels from the widths w, keeping every column wide enough to use */
+  function move(i,w,dx){
+    const W=body.getBoundingClientRect().width; if(W<400) return;
+    const a=w.slice(), pair=a[i]+a[i+1];
+    a[i]=Math.max(MIN[i], Math.min(pair-MIN[i+1], a[i]+dx)); a[i+1]=pair-a[i];
+    cols=[a[0]/W, a[1]/W]; put();
+  }
+  [$('mkSplitA'),$('mkSplitB')].forEach((bar,i)=>{
+    let x0=0, w0=null;
+    bar.addEventListener('pointerdown',e=>{ if(e.button) return; e.preventDefault(); x0=e.clientX; w0=now(); try{ bar.setPointerCapture(e.pointerId); }catch(x){} bar.classList.add('on'); body.classList.add('drag'); });
+    bar.addEventListener('pointermove',e=>{ if(w0) move(i,w0,e.clientX-x0); });
+    const end=()=>{ if(!w0) return; w0=null; bar.classList.remove('on'); body.classList.remove('drag'); keep(); };
+    bar.addEventListener('pointerup',end); bar.addEventListener('pointercancel',end); bar.addEventListener('lostpointercapture',end);
+    bar.addEventListener('dblclick',()=>{ cols=null; put(); keep(); });
+    bar.addEventListener('keydown',e=>{ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight') return; e.preventDefault(); move(i,now(),e.key==='ArrowLeft'?-24:24); keep(); });
+  });
+  /* a narrower window: pull the saved widths back in so no column disappears */
+  addEventListener('resize',()=>{ if(!cols) return; const W=body.getBoundingClientRect().width; if(W<400) return;
+    const most=W-BARS-MIN[2]; let a=Math.max(MIN[0],cols[0]*W), b=Math.max(MIN[1],cols[1]*W);
+    if(a+b>most){ a=Math.max(MIN[0],most-b); b=Math.max(MIN[1],most-a); }
+    cols=[a/W,b/W]; put(); });
+  put();
+})();
 
 
 /* ================= standalone part: where things are kept, who is signed in, and the helper ================= */
@@ -918,7 +960,7 @@ else {
       start({uid:u.uid, name:String(u.name||u.email||'Someone').trim().split(/\s+/)[0].slice(0,14), admin:entry.admin===true,
         ai:FB.ai?async(sys,history,text,onText)=>{ try{ return await FB.ai(sys,history,text,onText); }catch(e){ const m=String(e&&e.message||e); console.error('helper',e);
             const busy=/429|quota|rate.?limit|exhaust/i.test(m);
-            throw {code:busy?'rate_limited':'error', msg:busy?'The helper has used up its free allowance for now. Try again in a little while.':/app.?check|recaptcha/i.test(m)?'The helper is blocked by the App Check step of the setup. A parent needs to finish it.':/permission|403|api.?key|not enabled|not been used/i.test(m)?'The helper is not switched on for this project yet. A parent needs to finish the setup.':''}; } }:null});
+            throw {code:busy?'rate_limited':'error', detail:m.replace(/\s+/g,' ').slice(0,400), msg:busy?'The helper has used up its free allowance for now. Try again in a little while.':/app.?check|recaptcha/i.test(m)?'The helper is blocked by the App Check step of the setup. A parent needs to finish it.':/permission|403|api.?key|not enabled|not been used/i.test(m)?'The helper is not switched on for this project yet. A parent needs to finish the setup.':''}; } }:null});
     });
   });
 }
