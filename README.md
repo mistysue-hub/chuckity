@@ -14,7 +14,9 @@ This repository is separate from `recess-games` and does not touch it.
 | `play.html` | An empty page games are shown in when the browser needs it |
 | `firestore.rules` | Who may read and write. Pasted into the Firebase console, not read from here |
 
-`index.html` is built from the Chuckity parts of the Family World page, so both stay the same program. Change Chuckity there and rebuild instead of editing `index.html` by hand.
+`index.html` started as a copy of the Chuckity parts of the Family World page (4 Dec 2026). From then on this repository is where Chuckity is changed; the copy inside the world is left as it was.
+
+`tools/test_standalone.py` runs the page in a test browser, signed out and signed in through a stand-in for Firebase. Run it before pushing a change.
 
 ## Publishing
 
