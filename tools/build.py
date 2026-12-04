@@ -2,7 +2,10 @@
 The maker, runner, helper and arcade code is lifted unchanged from the world page, so both stay the same program;
 only the storage, sign-in and helper connection are written here."""
 import re, sys
-WORLD='/home/claude/live/index.html'; OUT='/home/claude/chuckity/'
+# use: python3 tools/build.py /path/to/family-world/index.html
+import os
+WORLD=sys.argv[1]   # path to the Family World page (its index.html)
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','')
 src=open(WORLD,encoding='utf-8').read()
 def between(a,b):
     i=src.index(a); j=src.index(b,i); return src[i:j]
