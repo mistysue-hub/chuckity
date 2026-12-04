@@ -1,0 +1,41 @@
+rules_version = '2';
+// Chuckity.pro. Only Google accounts listed in the "allowed" collection can read or write anything.
+// The list itself is edited only by the project owner, in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function mail()    { return request.auth.token.email.lower(); }
+    function allowed() { return request.auth != null && request.auth.token.email_verified == true
+                           && exists(/databases/$(database)/documents/allowed/$(mail())); }
+    function admin()   { return allowed() && get(/databases/$(database)/documents/allowed/$(mail())).data.admin == true; }
+    function mine(uid) { return allowed() && request.auth.uid == uid; }
+
+    // one document per allowed person, named by their email address in lower case. Field: admin (true for a parent).
+    match /allowed/{who} {
+      allow get: if request.auth != null && request.auth.token.email_verified == true && mail() == who;
+      allow list, write: if false;
+    }
+    // a person's name (shown in the arcade), and under it their projects, settings and daily activity
+    match /users/{uid} {
+      allow read: if allowed();
+      allow write: if mine(uid);
+      match /{rest=**} {
+        allow read: if mine(uid) || admin();
+        allow write: if mine(uid);
+      }
+    }
+    // pictures and sounds used by games
+    match /assets/{id} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.owner == request.auth.uid;
+      allow update: if allowed() && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
+      allow delete: if allowed() && (resource.data.owner == request.auth.uid || admin());
+    }
+    // the family arcade
+    match /arcade/{id} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.by == request.auth.uid;
+      allow update: if allowed() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid;
+      allow delete: if allowed() && (resource.data.by == request.auth.uid || admin());
+    }
+  }
+}

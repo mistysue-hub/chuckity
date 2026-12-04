@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Game</title></head>
+<body>
+<script>
+/* Chuckity.pro: an empty page that a game is written into. The main page sends the game's document; this page shows it. */
+addEventListener('message', function(e){
+  if(e.source!==parent || !e.data || typeof e.data.fwDoc!=='string') return;
+  document.open(); document.write(e.data.fwDoc); document.close();
+});
+try{ parent.postMessage({fwRun:'runner'}, '*'); }catch(e){}
+</script>
+</body></html>

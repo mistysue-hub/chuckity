@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Chuckity.pro</title>
+<style>
+  :root{
+    --ink:#4a3f6b; --card:rgba(255,250,255,.94); --line:#e3d3f5;
+    --pink:#ffb8dc; --blue:#a9c8ff; --purple:#c5a8f5; --deep:#7b5fc4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Nunito","Quicksand","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+  body{background:linear-gradient(#b9c8ff,#ffd6ec)}
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(110,80,170,.18)}
+  #title{position:fixed;left:14px;top:12px;padding:8px 14px;font-weight:800;font-size:15px}
+  #title small{font-weight:600;opacity:.7;margin-left:6px}
+  #bar{position:fixed;right:14px;top:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  button,.btn{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 13px;cursor:pointer}
+  button:hover,.btn:hover{border-color:var(--purple)}
+  button.on{background:var(--purple);color:#fff;border-color:var(--deep)}
+  #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);padding:9px 16px;font-weight:800;display:none;z-index:20;max-width:90vw}
+  #prompt{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);padding:10px 18px;font-weight:800;display:none;white-space:nowrap}
+  kbd{background:#fff;border:2px solid var(--line);border-bottom-width:4px;border-radius:8px;padding:1px 7px;font:inherit;font-weight:800}
+  .panel{position:fixed;display:none;padding:18px 20px;max-height:82vh;overflow:auto}
+  .panel h2{margin:0 0 6px;font-size:20px}
+  .panel p{margin:6px 0 12px;line-height:1.45}
+  .x{position:absolute;right:10px;top:10px;padding:2px 9px;border-radius:10px}
+  #station{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw)}
+  #avatar,#colors{right:14px;top:64px;width:270px}
+  #help{left:50%;top:50%;transform:translate(-50%,-50%);width:min(500px,92vw)}
+  #build{left:14px;bottom:20px;padding:12px 14px;width:292px}
+  a.link{display:block;text-decoration:none;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:800}
+  a.link:hover{border-color:var(--purple);background:#faf4ff}
+  a.link span{display:block;font-weight:600;font-size:13px;opacity:.72;margin-top:2px}
+  label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-weight:700}
+  input[type=color]{width:44px;height:30px;border:2px solid var(--line);border-radius:8px;padding:0;background:#fff}
+  input[type=text],input[type=url],select{font:inherit;padding:7px 9px;border:2px solid var(--line);border-radius:10px;width:100%;color:var(--ink);background:#fff}
+  label.row input[type=text],label.row select{width:150px}
+  .swatches{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .sw{width:26px;height:26px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer}
+  .sw.sel{box-shadow:0 0 0 3px var(--deep)}
+  .tools{display:flex;gap:6px;margin-bottom:6px}
+  .tools button{flex:1;padding:6px 4px;font-size:13px}
+  .tools.shapes{flex-wrap:wrap}
+  .tools.shapes button{flex:1 0 22%;white-space:nowrap}
+  .tools.shapes kbd{padding:0 5px;border-bottom-width:3px}
+  .hint{font-size:12.5px;opacity:.75;line-height:1.4}
+  form.add{border-top:2px dashed var(--line);margin-top:14px;padding-top:12px;display:grid;gap:7px}
+  ul.keys{padding-left:18px;line-height:1.9;margin:8px 0}
+
+  #maker{inset:0;padding:0;max-height:none;border-radius:0;border:0;flex-direction:column;background:#f6efff}
+  .mk-top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:2px solid var(--line);background:#fff;flex-wrap:wrap}
+  .mk-top b{font-size:17px;margin-right:4px}
+  .mk-top input[type=text]{width:170px}
+  .mk-top select{width:150px}
+  .mk-tabs{display:flex;gap:4px;margin-left:8px}
+  .mk-tabs button{border-radius:10px 10px 4px 4px;padding:6px 11px}
+  button.go{background:#ff8fc4;color:#fff;border-color:#e86fab}
+  .mk-body{flex:1;display:grid;grid-template-columns:minmax(240px,26%) 1fr 1fr;min-height:0}
+  .mk-chat{display:flex;flex-direction:column;border-right:2px solid var(--line);background:#fff;min-height:0}
+  .mk-msgs{flex:1;overflow:auto;padding:14px}
+  .mk-msg{background:#f4ecff;border-radius:14px;padding:10px 12px;margin-bottom:10px;line-height:1.45;font-size:14.5px}
+  .mk-msg b{color:var(--deep)}
+  .mk-msg.me{background:#e6f0ff}
+  .mk-msg p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .mk-msg pre{background:#2e2748;color:#f3eaff;padding:10px;border-radius:10px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,Menlo,monospace;max-height:230px;margin:8px 0 4px}
+  .mk-msg .acts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .mk-msg .acts button{padding:4px 9px;font-size:12.5px;border-radius:9px}
+  #player{inset:0;padding:0;max-height:none;border-radius:0;border:0;flex-direction:column;background:#fff}
+  #plFrame{flex:1;width:100%;border:0}
+  .ar-row{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;background:#fff}
+  .ar-row .nm{flex:1;min-width:0;font-weight:800}
+  .ar-row .nm span{display:block;font-weight:600;font-size:12.5px;opacity:.7}
+  .lk{display:flex;gap:6px;align-items:stretch}
+  .lk a{flex:1}
+  .lk button{margin:8px 0;padding:0 10px}
+  #acBody table{border-collapse:collapse;width:100%;font-size:13.5px}
+  #acBody th,#acBody td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  #acBody th{position:sticky;top:0;background:#fff}
+  .mk-chat form{display:flex;gap:6px;padding:10px;border-top:2px solid var(--line)}
+  .mk-code{min-height:0;background:#2e2748}
+  #mkEd{width:100%;height:100%;resize:none;border:0;outline:0;padding:14px;background:#2e2748;color:#f3eaff;font:14px/1.55 ui-monospace,Consolas,Menlo,monospace;tab-size:2;white-space:pre;overflow:auto}
+  .mk-prev{min-height:0;background:#fff;border-left:2px solid var(--line);display:flex;flex-direction:column}
+  .mk-prev div{padding:6px 12px;font-weight:800;font-size:13px;border-bottom:2px solid var(--line)}
+  #mkFrame{flex:1;width:100%;border:0}
+  #mkProjects{display:none;position:absolute;left:12px;top:58px;width:min(400px,94vw);max-height:70vh;overflow:auto;padding:14px 16px;z-index:5}
+  #mkProjects h3{margin:0 0 4px;font-size:16px}
+  #course{inset:0;padding:0;max-height:none;border-radius:0;border:0;flex-direction:column;background:#fff}
+  #cvFrame{flex:1;width:100%;border:0}
+  #coList details{border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:#fff}
+  #coList summary{font-weight:800;cursor:pointer}
+  #coList button{display:block;width:100%;text-align:left;margin:6px 0;font-weight:700}
+  #mkAssets{display:none;position:absolute;right:12px;top:58px;width:min(380px,94vw);max-height:70vh;overflow:auto;padding:14px 16px;z-index:5}
+  #mkAssets h3{margin:0 0 4px;font-size:16px}
+  .as-row{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:6px 8px;margin:8px 0;background:#fff}
+  .as-row img,.as-row .note{width:40px;height:40px;border-radius:8px;object-fit:cover;background:#f4ecff;display:grid;place-items:center;font-size:20px;flex:none}
+  .as-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:13.5px}
+  .as-row button{padding:4px 8px;font-size:12.5px;border-radius:9px}
+  @media (max-width:900px){ .mk-body{grid-template-columns:1fr;grid-template-rows:auto 1fr 1fr} .mk-msgs{max-height:120px} }
+
+  /* ---- standalone Chuckity.pro ---- */
+  body{background:#f6efff}
+  #gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#b9c8ff,#ffd6ec);z-index:30}
+  #gate .card{padding:28px 30px;max-width:min(430px,90vw);text-align:center}
+  #gate h1{margin:0 0 6px;font-size:30px} #gate p{margin:8px 0;line-height:1.45}
+  #gate button{margin:8px 4px 0;padding:10px 16px;font-size:15px}
+  #gate .go{background:var(--purple);color:#fff;border-color:var(--deep)}
+  .who{font-size:12.5px;font-weight:700;opacity:.75;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #banner{display:none;padding:6px 12px;background:#fff7d6;border-bottom:2px solid #f1dd8c;font-weight:700;font-size:13px}
+</style>
+</head>
+<body>
+<div id="toast" class="card"></div>
+<div id="gate"><div class="card">
+  <h1>Chuckity.pro</h1>
+  <p>Make games, one small piece at a time.</p>
+  <p id="gMsg" class="hint"></p>
+  <button id="gIn" class="go">Sign in with Google</button>
+  <button id="gOut" style="display:none">Sign out</button>
+  <button id="gLocal">Carry on without signing in</button>
+</div></div>
+<div id="banner"></div>
+<div id="arcade" class="panel card" style="left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw)">
+  <button class="x" data-close>✕</button>
+  <h2>Our arcade</h2>
+  <p class="hint">Games added with "Add to arcade" show up here for everyone in the family.</p>
+  <div id="arList"></div>
+</div>
+
+<div id="player" class="panel">
+  <div class="mk-top"><b id="plName"></b><span style="flex:1"></span><button data-close>Back to Chuckity</button></div>
+  <iframe id="plFrame" sandbox="allow-scripts" title="Arcade game"></iframe>
+</div>
+
+<div id="maker" class="panel">
+  <div class="mk-top">
+    <b>Chuckity.pro</b>
+    <input type="text" id="mkName" value="My first game" maxlength="30" aria-label="Project name">
+    <select id="mkLang" aria-label="Programming language" style="width:auto"></select>
+    <button id="mkLangHelp" title="How the languages differ" style="padding:6px 10px">?</button>
+    <span class="mk-tabs" id="mkTabs"></span>
+    <span style="flex:1"></span>
+    <button id="mkProj">Projects</button>
+    <button id="mkSave">Save version</button>
+    <select id="mkVers" aria-label="Versions"><option value="">Versions</option></select>
+    <button id="mkAsBtn">Assets</button>
+    <button id="mkPub">Add to arcade</button>
+    <button id="mkRun" class="go">Run ▶</button>
+    <button id="mkArc">Arcade</button>
+    <span id="mkWho" class="who"></span><button id="mkOut" style="display:none">Sign out</button>
+  </div>
+  <div id="mkProjects" class="card">
+    <h3>My projects</h3>
+    <div class="hint">Each project saves by itself as you work. Opening another one keeps this one.</div>
+    <button id="mkNew" style="margin:10px 0">New project</button>
+    <div id="mkPrList"></div>
+  </div>
+  <div id="mkAssets" class="card">
+    <h3>Your art and sounds</h3>
+    <div class="hint">Add pictures (PNG, JPG, GIF) and sounds (MP3, WAV, OGG) from your computer. "Insert" adds the code that uses one to your game and runs it.</div>
+    <input type="file" id="mkFile" accept="image/*,audio/*" multiple style="margin:10px 0;width:100%">
+    <div id="mkAsList"></div>
+    <div class="hint" id="mkAsMsg"></div>
+  </div>
+  <div class="mk-body">
+    <div class="mk-chat">
+      <div class="mk-msgs" id="mkMsgs">
+        <div class="mk-msg"><b>Helper</b><p id="mkHello">Checking whether the helper is available…</p></div>
+        <div class="mk-msg"><b>Tips</b><p>Press Run, then change a number in script.js and run it again. Assets adds your own art and sounds. Save version keeps a copy you can go back to.</p></div>
+      </div>
+      <form id="mkChat"><input type="text" id="mkIn" disabled placeholder="Tell the helper your game idea…" maxlength="2000" aria-label="Message to the helper"><button id="mkSend" disabled>Send</button></form>
+    </div>
+    <div class="mk-code"><textarea id="mkEd" spellcheck="false" aria-label="Code editor"></textarea></div>
+    <div class="mk-prev"><div>Your game</div><iframe id="mkFrame" sandbox="allow-scripts" title="Game preview"></iframe><div id="mkErr" style="display:none;border-top:2px solid #ff8fc4;border-bottom:0;background:#fff0f5;color:#b0306a;font-weight:700"><span id="mkErrText" style="font-weight:600"></span> <button id="mkErrAsk" style="margin-left:6px;padding:3px 9px;font-size:12.5px">Ask the helper</button></div></div>
+  </div>
+</div>
+
+
+<script src="config.js"></script>
+<script type="module" src="fb.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const CFG = window.CHUCKITY_CONFIG || {};
+const hooks={asset(){},maker(){}};
+const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'x';
+let toastT=null;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>{ t.style.display='none'; },3600); }
+const okId=id=>typeof id==='string' && /^[\w.\-:\/]{1,200}$/.test(id) && !id.includes('..');
+function debounce(fn,ms){ let t=null; return ()=>{ clearTimeout(t); t=setTimeout(fn,ms); }; }
+/* the same names the Family World page uses, so the Chuckity code below runs unchanged */
+const cloud={db:null,user:null,sample:null,uid:null,viewOnly:false,canEdit:false,games:[],proj:null,diag:null};
+const keys={}, makerStation={}, arcadeStation={};
+function actOpen(){} function setHash(){}
+function closeAll(){ $('arcade').style.display='none'; $('player').style.display='none'; stopFrame('plFrame'); }
+let store=null;
+const assetCache=new Map();
+function fetchAsset(id){
+  if(!assetCache.has(id)) assetCache.set(id, store.get('assets/'+id).then(d=>{ if(!d||typeof d.data!=='string') throw new Error('missing'); return d.data; }));
+  return assetCache.get(id);
+}
+/* ---------- game maker (Chuckity.pro) ---------- */
+const PY_STARTER=[
+"# Catch the falling stars. Arrow keys move the paddle.",
+"player = {\"x\": 0, \"y\": 0, \"w\": 70}",
+"stars = []",
+"score = 0",
+"",
+"def setup():",
+"    createCanvas(windowWidth, windowHeight)",
+"    player[\"x\"] = width / 2",
+"    player[\"y\"] = height - 40",
+"",
+"def draw():",
+"    global score",
+"    background(233, 222, 255)  # lavender sky",
+"",
+"    # move the paddle",
+"    if keyIsDown(LEFT_ARROW):",
+"        player[\"x\"] -= 6",
+"    if keyIsDown(RIGHT_ARROW):",
+"        player[\"x\"] += 6",
+"    player[\"x\"] = constrain(player[\"x\"], 35, width - 35)",
+"",
+"    # a new star every 40 frames",
+"    if frameCount % 40 == 0:",
+"        stars.append({\"x\": random(20, width - 20), \"y\": -10, \"speed\": random(2, 4)})",
+"",
+"    # move, draw and catch stars",
+"    noStroke()",
+"    fill(255, 143, 196)",
+"    for s in stars[:]:",
+"        s[\"y\"] += s[\"speed\"]",
+"        circle(s[\"x\"], s[\"y\"], 18)",
+"        caught = abs(s[\"x\"] - player[\"x\"]) < player[\"w\"] / 2 and abs(s[\"y\"] - player[\"y\"]) < 12",
+"        if caught:",
+"            score += 1",
+"        if caught or s[\"y\"] > height + 20:",
+"            stars.remove(s)",
+"",
+"    fill(123, 95, 196)",
+"    rect(player[\"x\"] - player[\"w\"] / 2, player[\"y\"], player[\"w\"], 14, 7)",
+"",
+"    fill(74, 63, 107)",
+"    textSize(18)",
+"    text(\"Stars caught: \" + str(score), 14, 28)",
+"    text(\"Click the game, then use the arrow keys.\", 14, 52)",
+"",
+"def windowResized():",
+"    resizeCanvas(windowWidth, windowHeight)",
+""].join('\n');
+const LUA_STARTER=[
+"-- Catch the falling stars. Arrow keys move the paddle.",
+"local player = { x = 0, y = 0, w = 70 }",
+"local stars = {}",
+"local score = 0",
+"",
+"function setup()",
+"  createCanvas(windowWidth, windowHeight)",
+"  player.x = width / 2",
+"  player.y = height - 40",
+"end",
+"",
+"function draw()",
+"  background(233, 222, 255) -- lavender sky",
+"",
+"  -- move the paddle",
+"  if keyIsDown(LEFT_ARROW) then player.x = player.x - 6 end",
+"  if keyIsDown(RIGHT_ARROW) then player.x = player.x + 6 end",
+"  player.x = constrain(player.x, 35, width - 35)",
+"",
+"  -- a new star every 40 frames",
+"  if frameCount % 40 == 0 then",
+"    table.insert(stars, { x = random(20, width - 20), y = -10, speed = random(2, 4) })",
+"  end",
+"",
+"  -- move, draw and catch stars (counting backwards so removing is safe)",
+"  noStroke()",
+"  fill(255, 143, 196)",
+"  for i = #stars, 1, -1 do",
+"    local s = stars[i]",
+"    s.y = s.y + s.speed",
+"    circle(s.x, s.y, 18)",
+"    local caught = math.abs(s.x - player.x) < player.w / 2 and math.abs(s.y - player.y) < 12",
+"    if caught then score = score + 1 end",
+"    if caught or s.y > height + 20 then table.remove(stars, i) end",
+"  end",
+"",
+"  fill(123, 95, 196)",
+"  rect(player.x - player.w / 2, player.y, player.w, 14, 7)",
+"",
+"  fill(74, 63, 107)",
+"  textSize(18)",
+"  text(\"Stars caught: \" .. score, 14, 28)",
+"  text(\"Click the game, then use the arrow keys.\", 14, 52)",
+"end",
+"",
+"function windowResized()",
+"  resizeCanvas(windowWidth, windowHeight)",
+"end",
+""].join('\n');
+const WEB_STARTER=[
+"<!DOCTYPE html>",
+"<html>",
+"<head>",
+"  <meta charset=\"utf-8\">",
+"  <title>Star clicker</title>",
+"</head>",
+"<body>",
+"  <h1>Star clicker</h1>",
+"  <p>Stars collected: <span id=\"count\">0</span></p>",
+"  <button id=\"star\">&#11088; Click me</button>",
+"  <p id=\"cheer\"></p>",
+"",
+"  <script>",
+"    let count = 0;",
+"    const cheers = [\"Nice!\", \"Keep going!\", \"So many stars!\"];",
+"    document.getElementById(\"star\").onclick = function () {",
+"      count = count + 1;",
+"      document.getElementById(\"count\").textContent = count;",
+"      if (count % 5 === 0) {",
+"        document.getElementById(\"cheer\").textContent = cheers[(count / 5 - 1) % cheers.length];",
+"      }",
+"    };",
+"  <\/script>",
+"</body>",
+"</html>",
+""].join('\n');
+const WEBCSS_STARTER=[
+"body {",
+"  font-family: sans-serif;",
+"  text-align: center;",
+"  background: #f4ecff;",
+"  color: #4a3f6b;",
+"  padding: 30px;",
+"}",
+"button {",
+"  font-size: 24px;",
+"  padding: 14px 22px;",
+"  border: 0;",
+"  border-radius: 16px;",
+"  background: #ff8fc4;",
+"  color: white;",
+"  cursor: pointer;",
+"}",
+"button:active { transform: scale(0.95); }",
+""].join('\n');
+const FENGARI_URL='https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js';
+const LUA_PRELUDE=[
+"local js = require 'js'",
+"local window = js.global",
+"local function show(msg) window:__codeError(tostring(msg)) end",
+"local wrapped = {}",
+"local isfn = window.__isFn",
+"setmetatable(_G, { __index = function(_, k)",
+"  local v = window[k]",
+"  if v == nil then return nil end",
+"  if isfn(window, v) then",
+"    local f = wrapped[k]",
+"    if not f then f = function(...) return v(window, ...) end; wrapped[k] = f end",
+"    return f",
+"  end",
+"  return v",
+"end })",
+"local tb = (debug and debug.traceback) or function(m) return m end",
+"local chunk, err = load(window.__src, '=script.lua')",
+"if not chunk then show(err) return end",
+"local ok, e = xpcall(chunk, tb)",
+"if not ok then show(e) return end",
+"local names = {'preload','setup','draw','keyPressed','keyReleased','keyTyped','mousePressed','mouseReleased','mouseClicked','mouseMoved','mouseDragged','mouseWheel','doubleClicked','touchStarted','touchMoved','touchEnded','windowResized'}",
+"for _, n in ipairs(names) do",
+"  local f = rawget(_G, n)",
+"  if type(f) == 'function' then",
+"    window[n] = function()",
+"      local ok2, e2 = xpcall(f, tb)",
+"      if not ok2 then show(e2); pcall(function() window:noLoop() end) end",
+"    end",
+"  end",
+"end",
+"window:__startP5()",
+""].join('\n');
+const LANGS={
+  js:{label:'JavaScript', main:'js', tabs:[['html','index.html'],['js','script.js'],['css','style.css']]},
+  py:{label:'Python', main:'py', tabs:[['html','index.html'],['py','script.py'],['css','style.css']]},
+  lua:{label:'Lua', main:'lua', tabs:[['html','index.html'],['lua','script.lua'],['css','style.css']]},
+  html:{label:'HTML', main:'web', tabs:[['web','page.html'],['webcss','style.css']]}
+};
+const FKEYS=['html','js','py','lua','css','web','webcss'];
+const FNAME={html:'index.html', js:'script.js', py:'script.py', lua:'script.lua', css:'style.css', web:'page.html', webcss:'style.css'};
+const LANG_OF={js:'js', py:'py', lua:'lua', web:'html'};
+const okLang=l=>Object.prototype.hasOwnProperty.call(LANGS,l)?l:'js';
+const PYODIDE_URL='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+const PY_PRELUDE=[
+"import js, builtins, traceback",
+"from pyodide.ffi import create_proxy",
+"class _G(dict):",
+"    def __missing__(self, k):",
+"        if hasattr(builtins, k):",
+"            raise KeyError(k)",
+"        try:",
+"            return getattr(js.window, k)",
+"        except AttributeError:",
+"            raise KeyError(k)",
+"_g = _G()",
+"_g['__name__'] = '__main__'",
+"_g['js'] = js",
+"_g['ASSETS'] = js.window.ASSETS.to_py()",
+"def _show():",
+"    js.window.__pyError(traceback.format_exc())",
+"_ok = True",
+"try:",
+"    exec(compile(__src, 'script.py', 'exec'), _g)",
+"except BaseException:",
+"    _ok = False",
+"    _show()",
+"def _wrap(f):",
+"    def run(*a):",
+"        try:",
+"            return f()",
+"        except BaseException:",
+"            _show()",
+"            try:",
+"                js.window.noLoop()",
+"            except Exception:",
+"                pass",
+"    return create_proxy(run)",
+"if _ok:",
+"    for _n in ['preload','setup','draw','keyPressed','keyReleased','keyTyped','mousePressed','mouseReleased','mouseClicked','mouseMoved','mouseDragged','mouseWheel','doubleClicked','touchStarted','touchMoved','touchEnded','windowResized']:",
+"        if callable(_g.get(_n)):",
+"            setattr(js.window, _n, _wrap(_g[_n]))",
+"    js.window.__startP5()",
+""].join('\n');
+const mk={cur:'js', lang:'js', versions:[], assets:{}, kinds:{}, ids:{}, files:{
+  py:PY_STARTER, lua:LUA_STARTER, web:WEB_STARTER, webcss:WEBCSS_STARTER,
+  html:'<!DOCTYPE html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"><\/script>\n</head>\n<body>\n</body>\n</html>\n',
+  css:'html, body { margin: 0; overflow: hidden; }\ncanvas { display: block; }\n',
+  js:[
+"let player;",
+"let stars = [];",
+"let score = 0;",
+"",
+"function setup() {",
+"  createCanvas(windowWidth, windowHeight);",
+"  player = { x: width / 2, y: height - 40, w: 70 };",
+"}",
+"",
+"function draw() {",
+"  background(233, 222, 255); // lavender sky",
+"",
+"  // move the paddle",
+"  if (keyIsDown(LEFT_ARROW)) player.x -= 6;",
+"  if (keyIsDown(RIGHT_ARROW)) player.x += 6;",
+"  player.x = constrain(player.x, 35, width - 35);",
+"",
+"  // a new star every 40 frames",
+"  if (frameCount % 40 === 0) {",
+"    stars.push({ x: random(20, width - 20), y: -10, speed: random(2, 4) });",
+"  }",
+"",
+"  // move, draw and catch stars",
+"  noStroke();",
+"  fill(255, 143, 196);",
+"  for (let i = stars.length - 1; i >= 0; i--) {",
+"    const s = stars[i];",
+"    s.y += s.speed;",
+"    circle(s.x, s.y, 18);",
+"    const caught = abs(s.x - player.x) < player.w / 2 && abs(s.y - player.y) < 12;",
+"    if (caught) score++;",
+"    if (caught || s.y > height + 20) stars.splice(i, 1);",
+"  }",
+"",
+"  fill(123, 95, 196);",
+"  rect(player.x - player.w / 2, player.y, player.w, 14, 7);",
+"",
+"  fill(74, 63, 107);",
+"  textSize(18);",
+"  text('Stars caught: ' + score, 14, 28);",
+"  text('Click the game, then use the arrow keys.', 14, 52);",
+"}",
+"",
+"function windowResized() {",
+"  resizeCanvas(windowWidth, windowHeight);",
+"}",
+""].join('\n')
+}};
+const mkEd=$('mkEd');
+function mkShow(f){ mk.files[mk.cur]=mkEd.value; mk.cur=f; mkEd.value=mk.files[f]; document.querySelectorAll('[data-file]').forEach(b=>b.classList.toggle('on',b.dataset.file===f)); }
+function gameDoc(files, assets, lang){
+  const esc=v=>JSON.stringify(v).replace(/</g,'\\u003c');
+  const common='<script>window.ASSETS='+esc(assets||{})+';window.IMG={};function img(name){ return IMG[name]; }function playSound(name){ const a=new Audio(ASSETS[name]); a.play(); return a; }'+
+    'function __fwErr(m){ m=String(m).slice(0,600); try{ parent.postMessage({fwGameError:m},"*"); }catch(x){} var n=document.getElementById("__fwNote"); if(!n){ n=document.createElement("pre"); n.id="__fwNote"; n.style.cssText="position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 14px;font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;background:#fff0f5;color:#b0306a;z-index:99;max-height:40vh;overflow:auto;border-top:2px solid #ff8fc4"; (document.body||document.documentElement).appendChild(n); } n.textContent="The code stopped: "+m; }'+
+    'window.addEventListener("error",function(e){ var ln=e.lineno?(e.lineno-(window.__fwOff||0)):0; __fwErr((e.message||"Error")+(ln>0?" (script line "+ln+")":"")); });'+
+    'window.addEventListener("unhandledrejection",function(e){ __fwErr((e.reason&&e.reason.message)||e.reason||"Error"); });'+
+    'function __fwPre(){ var u=window.preload; window.preload=function(){ for(var k in ASSETS){ if(/^data:image/.test(ASSETS[k])){ try{ IMG[k]=loadImage(ASSETS[k]); }catch(x){} } } if(typeof u==="function") return u(); }; }<\/script>';
+  const inHead=(doc,add)=>doc.includes('</head>') ? doc.replace('</head>', ()=>add+'</head>') : add+doc;
+  const inBody=(doc,add)=>doc.includes('</body>') ? doc.replace('</body>', ()=>add+'</body>') : doc+add;
+  /* two small signals to the world page: "my code is running" and "the library I need is here". The world uses them to pick a way of showing the game that works in this browser. */
+  const pings=(doc,check)=>{ const a='<script>try{parent.postMessage({fwRun:"inline"},"*")}catch(e){}<\/script>', b='<script>try{parent.postMessage({fwRun:"lib",ok:!!('+check+')},"*")}catch(e){}<\/script>';
+    const m=/<head[^>]*>/i.exec(doc); return inBody(m?doc.slice(0,m.index+m[0].length)+a+doc.slice(m.index+m[0].length):a+doc, b); };
+  if(lang==='html'){
+    const fill='<script>document.querySelectorAll("[data-asset]").forEach(function(el){ var u=ASSETS[el.getAttribute("data-asset")]; if(u) el.src=u; });<\/script>';
+    return pings(inBody(inHead(String(files.web||''), '<style>'+String(files.webcss||'')+'</style>'+common), fill), 'true');
+  }
+  const note='var note=document.createElement("pre");note.style.cssText="position:fixed;left:0;top:0;right:0;margin:0;padding:12px 14px;font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;background:#fff7fb;color:#4a3f6b;z-index:9;max-height:100vh;overflow:auto";document.body.appendChild(note);'+
+    'window.__codeError=function(m){note.style.display="block";note.style.color="#b0306a";note.textContent=m;try{parent.postMessage({fwGameError:String(m).slice(0,600)},"*");}catch(x){}};window.__pyError=window.__codeError;'+
+    'window.__startP5=function(){note.style.display="none";__fwPre();new p5();};';
+  let sc;
+  if(lang==='py'){
+    sc=common+'<script src="'+PYODIDE_URL+'"><\/script><script>(function(){'+note+
+      'note.textContent="Starting Python… the first run takes a few seconds.";'+
+      'if(typeof loadPyodide!=="function"){note.textContent="Python could not load here. Check the internet connection, or switch the language to JavaScript.";return;}'+
+      'loadPyodide().then(function(py){py.globals.set("__src",'+esc(String(files.py||''))+');return py.runPythonAsync('+esc(PY_PRELUDE)+');})'+
+      '.catch(function(e){window.__codeError("Python could not start here.\\n"+(e&&e.message||e));});'+
+      '})();<\/script>';
+  } else if(lang==='lua'){
+    sc=common+'<script src="'+FENGARI_URL+'"><\/script><script>(function(){'+note+
+      'note.style.display="none";window.__isFn=function(x){return typeof x==="function";};window.__src='+esc(String(files.lua||''))+';'+
+      'if(!window.fengari){window.__codeError("Lua could not load here. Check the internet connection, or switch the language to JavaScript.");return;}'+
+      'try{fengari.load('+esc(LUA_PRELUDE)+',"=chuckity")();}catch(e){window.__codeError("Lua could not run this.\\n"+(e&&e.message||e));}'+
+      '})();<\/script>';
+  } else {
+    sc=common+'<script>/*fw-user*/'+String(files.js||'')+'<\/script><script>__fwPre();<\/script>';
+  }
+  let out=inBody(inHead(String(files.html||''), '<style>'+String(files.css||'')+'</style>'), sc);
+  if(lang==='js'){ const at=out.indexOf('/*fw-user*/'); if(at>0){ const off=out.slice(0,at).split('\n').length-1; out=out.replace('window.IMG={};','window.IMG={};window.__fwOff='+off+';'); } }
+  return pings(out, lang==='py'?'typeof loadPyodide==="function"':lang==='lua'?'window.fengari':(/p5[\w.\-]*\.js/i.test(String(files.html||''))?'typeof p5==="function"':'true'));
+}
+/* ---------- showing a game: three ways, tried in order until one works in this browser ----------
+   closed: a closed-off frame (the game cannot reach the world page). blob and file: an ordinary frame of the world's own. */
+const RUN_MODES=['closed','blob','file'], runs={}, runSeen={}; let runMode=0, lastDiag='';
+try{ const s=parseInt(localStorage.getItem('fwRunMode'),10); if(s>=0&&s<RUN_MODES.length) runMode=s; }catch(e){}
+function freshFrame(id, closed){ const old=$(id), f=document.createElement('iframe'); f.id=id; f.title=old.title; if(closed) f.setAttribute('sandbox','allow-scripts'); old.replaceWith(f); return f; }
+function stopFrame(id){ const r=runs[id]; if(r){ clearTimeout(r.t1); clearTimeout(r.t2); if(r.url){ try{ URL.revokeObjectURL(r.url); }catch(e){} } delete runs[id]; freshFrame(id,true); } }
+function runIn(id, doc, lang, mode, tried){
+  stopFrame(id); if(mode==null) mode=runMode;
+  const name=RUN_MODES[mode], f=freshFrame(id, name==='closed'), r=runs[id]={doc, lang, mode, tried:tried||{}, inline:false, done:false};
+  if(name==='closed') f.srcdoc=doc;
+  else if(name==='blob'){ r.url=URL.createObjectURL(new Blob([doc],{type:'text/html'})); f.src=r.url; }
+  else f.src='play.html';
+  r.t1=setTimeout(()=>{ if(!r.inline) runFail(id,r,'no-code'); }, 4000);
+  r.t2=setTimeout(()=>{ if(!r.done) runFail(id,r, r.inline?'library-slow':'no-code'); }, lang==='py'?40000:15000);
+}
+function runNote(r){ Object.assign(runSeen, r.tried); const d={t:Date.now(), lang:r.lang, tried:Object.assign({},runSeen), use:RUN_MODES[runMode], ua:String(navigator.userAgent).slice(0,160)}, j=JSON.stringify([d.lang,d.tried,d.use]);
+  if(j!==lastDiag){ lastDiag=j; if(cloud.diag) cloud.diag(d); } }
+function runFail(id, r, why){
+  if(runs[id]!==r || r.done) return; clearTimeout(r.t1); clearTimeout(r.t2); r.tried[RUN_MODES[r.mode]]=why;
+  const next=RUN_MODES.findIndex(n=>!(n in r.tried));
+  if(next>=0){ runIn(id, r.doc, r.lang, next, r.tried); return; }
+  r.done=true; runNote(r);
+  const libs=Object.values(r.tried).every(w=>w!=='no-code'), what=r.lang==='py'?'Python':r.lang==='lua'?'Lua':'the p5 game library';
+  const msg=libs?('The game could not start because '+what+' did not load. Check the internet connection and press Run again. If index.html was changed, make sure it still has the p5 script line.'):'The game window could not start in this browser. Reload the page and try again.';
+  if(id==='mkFrame'){ $('mkErrText').textContent=msg; $('mkErr').style.display='block'; $('mkErrAsk').style.display='none'; } else toast(msg);
+}
+addEventListener('message',e=>{ const d=e.data; if(!d||typeof d.fwRun!=='string') return;
+  const id=Object.keys(runs).find(k=>$(k).contentWindow===e.source); if(!id) return; const r=runs[id];
+  if(d.fwRun==='runner'){ if(RUN_MODES[r.mode]==='file'){ try{ e.source.postMessage({fwDoc:r.doc},'*'); }catch(x){} } }
+  else if(d.fwRun==='inline'){ r.inline=true; clearTimeout(r.t1); }
+  else if(d.fwRun==='lib' && !r.done){
+    if(!d.ok){ runFail(id, r, 'no-library'); return; }
+    r.done=true; clearTimeout(r.t1); clearTimeout(r.t2); r.tried[RUN_MODES[r.mode]]='ok';
+    if(runMode!==r.mode){ runMode=r.mode; try{ localStorage.setItem('fwRunMode', String(runMode)); }catch(x){} }
+    runNote(r); }
+});
+function mkSetLang(l, keep){
+  l=okLang(l);
+  if(keep!==false && $('maker').style.display==='flex') mk.files[mk.cur]=mkEd.value;
+  mk.lang=l; $('mkLang').value=l; mk.cur=LANGS[l].main;
+  const box=$('mkTabs'); box.textContent='';
+  LANGS[l].tabs.forEach(t=>{ const b=document.createElement('button'); b.dataset.file=t[0]; b.textContent=t[1]; if(t[0]===mk.cur) b.className='on'; b.onclick=()=>mkShow(t[0]); box.appendChild(b); });
+  mkEd.value=mk.files[mk.cur];
+}
+function mkRun(){ mk.files[mk.cur]=mkEd.value; $('mkErr').style.display='none'; runIn('mkFrame', gameDoc(mk.files, mk.assets, mk.lang), mk.lang); }
+addEventListener('message',e=>{ if(e.source!==$('mkFrame').contentWindow||!e.data||typeof e.data.fwGameError!=='string') return;
+  $('mkErrText').textContent='The code stopped: '+e.data.fwGameError.slice(0,300); $('mkErr').style.display='block'; $('mkErrAsk').style.display=cloud.sample?'':'none'; });
+$('mkErrAsk').onclick=()=>{ if(!cloud.sample||helperBusy) return; helperSend('My game stopped with this message: "'+$('mkErrText').textContent.replace('The code stopped: ','')+'". What does it mean, and how do I fix it?'); };
+function endOfDraw(src, lang){
+  if(lang==='js'){ const m=/function\s+draw\s*\([^)]*\)\s*\{/.exec(src); if(!m) return -1; let i=m.index+m[0].length, depth=1, q=null;
+    for(; i<src.length; i++){ const ch=src[i], nx=src[i+1];
+      if(q){ if(ch==='\\'){ i++; continue; } if(ch===q) q=null; continue; }
+      if(ch==='/'&&nx==='/'){ const e=src.indexOf('\n',i); if(e<0) return -1; i=e; continue; }
+      if(ch==='/'&&nx==='*'){ const e=src.indexOf('*/',i+2); if(e<0) return -1; i=e+1; continue; }
+      if(ch==='"'||ch==="'"||ch==='`'){ q=ch; continue; }
+      if(ch==='{') depth++; else if(ch==='}'){ depth--; if(depth===0) return src.lastIndexOf('\n',i)+1; } }
+    return -1; }
+  const lines=src.split('\n'); let start=-1;
+  const head=lang==='py'?/^def\s+draw\s*\(\s*\)\s*:/:/^function\s+draw\s*\(\s*\)/;
+  for(let n=0;n<lines.length;n++){ if(head.test(lines[n])){ start=n; break; } } if(start<0) return -1;
+  let end=lines.length;
+  for(let n=start+1;n<lines.length;n++){ if(lang==='py'){ if(lines[n].trim()!=='' && !/^\s/.test(lines[n])){ end=n; break; } } else if(/^end\b/.test(lines[n])){ end=n; break; } }
+  if(lang==='py'){ while(end>start+1 && lines[end-1].trim()==='') end--; } else if(end===lines.length) return -1;
+  return lines.slice(0,end).join('\n').length+(end>0?1:0);
+}
+function insertAsset(name){
+  const lang=mk.lang, main=LANGS[lang].main; if(mk.cur!==main) mkShow(main);
+  const q=JSON.stringify(name), safe=name.replace(/["<>&']/g,''), isImg=mk.kinds[name]==='image'; let src=mkEd.value, msg='';
+  if(lang==='html'){ const code=isImg?'  <img data-asset="'+safe+'" alt="">\n':'  <button onclick="playSound(\''+safe+'\')">Play sound</button>\n'; const at=src.lastIndexOf('</body>'); src=at<0?src+'\n'+code:src.slice(0,at)+code+src.slice(at); msg=isImg?'Added the picture to the end of the page.':'Added a button that plays the sound.'; }
+  else if(isImg){ const pad=lang==='py'?'    ':'  ', line=pad+'image(img('+q+'), 100, 100)'+(lang==='js'?';':'')+'\n', at=endOfDraw(src, lang);
+    if(at<0){ src=src.replace(/\s*$/,'\n')+line.trim()+'\n'; msg='I could not find draw(), so the line is at the bottom. Move it inside draw().'; }
+    else { src=src.slice(0,at)+line+src.slice(at); msg='Added to the end of draw(). Change 100, 100 to move the picture.'; } }
+  else { const has=lang==='py'?/^def\s+mousePressed\s*\(/m.test(src):/function\s+mousePressed\s*\(/.test(src);
+    if(has){ src=src.replace(/\s*$/,'\n')+(lang==='js'?'// put this line where the sound should play:\n// playSound('+q+');\n':lang==='py'?'# put this line where the sound should play:\n# playSound('+q+')\n':'-- put this line where the sound should play:\n-- playSound('+q+')\n'); msg='You already have mousePressed(), so the line is at the bottom as a note. Copy it to where the sound should play.'; }
+    else { src=src.replace(/\s*$/,'\n')+'\n'+(lang==='js'?'function mousePressed() {\n  playSound('+q+');\n}\n':lang==='py'?'def mousePressed():\n    playSound('+q+')\n':'function mousePressed()\n  playSound('+q+')\nend\n'); msg='Added mousePressed(): click the game to hear the sound.'; } }
+  mkEd.value=src; mk.files[main]=src; $('mkAssets').style.display='none'; mkRun(); hooks.maker(); toast(msg);
+}
+function mkVersList(){ const sel=$('mkVers'); sel.textContent=''; const o0=document.createElement('option'); o0.value=''; o0.textContent='Versions'; sel.appendChild(o0);
+  mk.versions.forEach((v,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=String(v.label||'Version').slice(0,24)+' · '+new Date(v.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); sel.appendChild(o); }); }
+function mkSaveVersion(label){ mk.files[mk.cur]=mkEd.value; mk.versions.push({t:Date.now(), label:label||'Saved', lang:mk.lang, files:pickFiles(mk.files)}); while(mk.versions.length>6) mk.versions.shift(); mkVersList(); hooks.maker(); }
+function openMaker(){ closeAll(); actOpen(makerStation); $('mkAssets').style.display='none'; $('mkProjects').style.display='none'; for(const k in keys) keys[k]=false; $('maker').style.display='flex'; mkEd.value=mk.files[mk.cur]; if(!runs.mkFrame) mkRun(); setHash('chuckity'); }
+Object.keys(LANGS).forEach(k=>{ const o=document.createElement('option'); o.value=k; o.textContent=LANGS[k].label; $('mkLang').appendChild(o); });
+mkSetLang('js');
+const STARTERS=Object.assign({}, mk.files);
+function resetMaker(){ Object.assign(mk.files, STARTERS); mk.versions=[]; mk.assets={}; mk.kinds={}; mk.ids={}; $('mkName').value='New game'; mkVersList(); mkAssetList(); mkSetLang(mk.lang, false); }
+$('mkRun').onclick=mkRun;
+$('mkSave').onclick=()=>{ mkSaveVersion('Saved'); toast('Version saved.'); };
+$('mkVers').onchange=e=>{ const i=e.target.value; if(i==='') return; Object.assign(mk.files, mk.versions[+i].files); mkSetLang(mk.versions[+i].lang||mk.lang, false); e.target.value=''; mkRun(); hooks.maker(); };
+mkEd.addEventListener('input',()=>hooks.maker()); $('mkName').addEventListener('input',()=>hooks.maker());
+mkEd.addEventListener('keydown',e=>{
+  if(e.key==='Tab'){ e.preventDefault(); const a=mkEd.selectionStart, b=mkEd.selectionEnd; mkEd.value=mkEd.value.slice(0,a)+'  '+mkEd.value.slice(b); mkEd.selectionStart=mkEd.selectionEnd=a+2; }
+  if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); mkRun(); }
+});
+makerStation.action=openMaker;
+$('mkLang').onchange=e=>{ mkSetLang(e.target.value); mkRun(); hooks.maker(); };
+$('mkLangHelp').onclick=()=>{ const body=chatAdd('Languages');
+  ['JavaScript is what web pages run. Games start instantly, there are endless examples online, and the punctuation ({ } and ;) takes some getting used to.',
+   'Python reads closer to plain English and uses indentation instead of braces. It is the usual choice for science, data and AI work. Here it takes a few seconds to start on each run.',
+   'Lua is small and quick to learn, with "then" and "end" instead of braces, and lists that count from 1. Roblox and many game engines use it for scripting.',
+   'HTML is not a programming language on its own: it describes what is on a page, CSS styles it, and a little JavaScript makes it react. Pick it to build a web page, a quiz or a clicker instead of a drawn game.',
+   'JavaScript, Python and Lua all draw with the same p5 commands here, so a game can be moved between them. C# cannot run in Chuckity.pro; ask the helper to explain it or to show how your code would look in C#.'
+  ].forEach(t=>{ const p=document.createElement('p'); p.textContent=t; body.appendChild(p); }); const box=$('mkMsgs'); box.scrollTop=box.scrollHeight; };
+function mkAssetList(){
+  const box=$('mkAsList'); box.textContent='';
+  Object.keys(mk.assets).forEach(name=>{
+    const row=document.createElement('div'); row.className='as-row';
+    let pic; if(mk.kinds[name]==='image'){ pic=document.createElement('img'); pic.src=mk.assets[name]; pic.alt=''; } else { pic=document.createElement('div'); pic.className='note'; pic.textContent='♪'; }
+    const nm=document.createElement('div'); nm.className='nm'; nm.textContent=name; nm.title=name;
+    const ins=document.createElement('button'); ins.textContent='Insert';
+    ins.onclick=()=>insertAsset(name);
+    const play=document.createElement('button'); play.textContent='▶'; play.title='Play'; play.onclick=()=>new Audio(mk.assets[name]).play();
+    const del=document.createElement('button'); del.textContent='✕'; del.title='Remove'; del.onclick=()=>{ delete mk.assets[name]; delete mk.kinds[name]; delete mk.ids[name]; mkAssetList(); hooks.maker(); };
+    row.appendChild(pic); row.appendChild(nm); if(mk.kinds[name]==='sound') row.appendChild(play); row.appendChild(ins); row.appendChild(del); box.appendChild(row);
+  });
+}
+$('mkAsBtn').onclick=()=>{ const a=$('mkAssets'); $('mkProjects').style.display='none'; a.style.display=a.style.display==='block'?'none':'block'; };
+async function mkProjList(){
+  const box=$('mkPrList'); box.textContent='';
+  const hint=t=>{ const p=document.createElement('p'); p.className='hint'; p.textContent=t; box.appendChild(p); };
+  if(!cloud.proj){ hint('Projects could not be reached just now.'); return; }
+  let docs=[]; try{ await cloud.proj.save(); docs=(await cloud.proj.list()).docs; }catch(e){ hint('Could not load your projects.'); return; }
+  box.textContent='';
+  const rows=docs.map(d=>{ const v=d.data()||{}; return {id:d.id, name:String(v.name||'Game').slice(0,30), lang:okLang(v.lang), t:Number(v.t)||0}; }).sort((a,b)=>b.t-a.t);
+  if(!rows.length){ hint('No saved projects yet. This one saves as soon as you change it.'); return; }
+  rows.forEach(r=>{ const row=document.createElement('div'); row.className='as-row';
+    const nm=document.createElement('div'); nm.className='nm'; nm.textContent=r.name+' · '+LANGS[r.lang].label+(r.id===mk.pid?' (open now)':''); nm.title=r.t?new Date(r.t).toLocaleString():'';
+    row.appendChild(nm);
+    if(r.id!==mk.pid){ const op=document.createElement('button'); op.textContent='Open'; op.onclick=async()=>{ const ok=await cloud.proj.open(r.id); if(ok){ $('mkProjects').style.display='none'; mkRun(); toast('Opened '+r.name+'.'); } else toast('Could not open that project.'); }; row.appendChild(op); }
+    const del=document.createElement('button'); del.textContent='✕'; del.title='Delete this project';
+    del.onclick=()=>{ if(del.dataset.sure!=='1'){ del.dataset.sure='1'; del.textContent='Delete for good?'; return; } cloud.proj.del(r.id).then(()=>mkProjList()).catch(()=>toast('Could not delete it.')); };
+    row.appendChild(del); box.appendChild(row); });
+}
+$('mkProj').onclick=()=>{ const a=$('mkProjects'); $('mkAssets').style.display='none'; const open=a.style.display==='block'; a.style.display=open?'none':'block'; if(!open) mkProjList(); };
+$('mkNew').onclick=async()=>{ if(!cloud.proj){ toast('Projects could not be reached just now.'); return; } await cloud.proj.fresh(); $('mkProjects').style.display='none'; mkRun(); toast('New project started. Your last one is under Projects.'); };
+$('mkFile').addEventListener('change',e=>{
+  const msg=$('mkAsMsg'); msg.textContent='';
+  Array.from(e.target.files).forEach(f=>{
+    const kind=f.type.startsWith('image/')?'image':f.type.startsWith('audio/')?'sound':null;
+    if(!kind){ msg.textContent='Skipped '+f.name+': not a picture or sound.'; return; }
+    if(f.size>4*1024*1024){ msg.textContent='Skipped '+f.name+': over 4 MB.'; return; }
+    if(Object.keys(mk.assets).length>=40){ msg.textContent='That is the limit: 40 assets per project.'; return; }
+    const nm=f.name.slice(0,80);
+    const r=new FileReader(); r.onload=()=>{ mk.assets[nm]=r.result; mk.kinds[nm]=kind; mkAssetList(); hooks.asset(nm, f); }; r.readAsDataURL(f);
+  });
+  e.target.value='';
+});
+
+function pickFiles(src){ const o={}; if(src&&typeof src==='object') FKEYS.forEach(k=>{ if(typeof src[k]==='string') o[k]=src[k]; }); return o; }
+function makerData(){
+  if($('maker').style.display==='flex') mk.files[mk.cur]=mkEd.value;
+  return {name:$('mkName').value.trim().slice(0,30)||'My game', lang:mk.lang, files:pickFiles(mk.files), versions:mk.versions,
+    assets:Object.keys(mk.ids).map(n=>({name:n, id:mk.ids[n], kind:mk.kinds[n]}))};
+}
+function loadMaker(d){
+  if(!d||typeof d!=='object') return;
+  if(typeof d.name==='string') $('mkName').value=d.name.slice(0,30);
+  if(d.files&&typeof d.files==='object') Object.assign(mk.files, pickFiles(d.files));
+  if(Array.isArray(d.versions)) mk.versions=d.versions.filter(v=>v&&v.files&&typeof v.files==='object').slice(-6).map(v=>({t:Number(v.t)||0, label:String(v.label||'Saved'), lang:okLang(v.lang), files:pickFiles(v.files)}));
+  else mk.versions=[];
+  mkSetLang(d.lang, false);
+  mkVersList();
+  if(Array.isArray(d.assets)) d.assets.slice(0,40).forEach(a=>{ if(!a||!okId(a.id)||typeof a.name!=='string') return;
+    mk.ids[a.name]=a.id; mk.kinds[a.name]=a.kind==='sound'?'sound':'image';
+    fetchAsset(a.id).then(u=>{ if(mk.ids[a.name]===a.id){ mk.assets[a.name]=u; mkAssetList(); } }).catch(()=>{}); });
+  mkEd.value=mk.files[mk.cur];
+  if($('maker').style.display==='flex') mkRun();
+}
+
+/* helper chat */
+const HELPER_RULES=[
+"You are the coding helper inside Chuckity.pro, a game-making workspace for a teenager who knows some Python and is learning JavaScript.",
+"He picks the language from a menu. JavaScript (script.js), Python (script.py, run in the browser through Pyodide) and Lua (script.lua, run through Fengari) all make games with p5.js, which index.html already loads, calling the same p5 functions by their usual names. In Python, built-ins such as map, min and max win over p5's, so p5's map is js.map. In Lua, lists count from 1 and Lua's own globals win over p5's. The fourth choice, HTML, is a plain web page with no p5: page.html plus style.css, with any JavaScript written inside page.html; uploaded pictures are shown with <img data-asset=\"name.png\"> and sounds played with playSound('name.wav').",
+"Write code in the language he has selected unless he asks to switch or to translate.",
+"If he asks how programming languages differ (JavaScript, Python, Lua, HTML and CSS, C#, GDScript, C++ and so on), give an even-handed comparison for making games and for learning: what each is good at, what is harder, where it is used. Help him weigh them without pushing one. Be clear that C# and the others cannot run inside Chuckity.pro; you can still show and explain C# code beside a version that runs here.",
+"How to help:",
+"- If the idea is new or vague, ask up to three short questions before writing any code.",
+"- Teach by building the game in small pieces that HE puts into the code himself. For a new game, first give a short numbered plan of the pieces in plain words with no code, then give piece 1. If the game is different from the code already in the file, tell him to select everything in that file and delete it before piece 1.",
+"- ONE piece per reply, about 3 to 15 lines of code. For each piece: (1) say in plain words what the piece does and why the game needs it; (2) show the piece in one fenced code block with the file name on the fence line, like ```script.js, ```script.py, ```script.lua, ```style.css or ```page.html; (3) say exactly where it goes, naming something he can find in his own code, such as 'at the very top of script.js', 'inside draw(), on a new line right after the background line' or 'at the bottom, after the last closing brace'. Then stop. Ask him to put it in, press Run and tell you what he sees. Give the next piece only after he answers.",
+"- Never give a whole file and never rewrite code he already has. If an existing line has to change, show only the new line, say which line it replaces and why. Read his current code below before every piece, so your directions match what is really there, including anything he changed himself.",
+"- The one exception: if he asks for the complete file, or the code is too tangled to mend piece by piece, give the whole file with the words 'whole file' after the file name on the fence line, like ```script.js whole file, and tell him it replaces everything in that file.",
+"- If Run shows an error or nothing happens, help him find it: name the piece most likely at fault and what to look at, before offering a corrected line.",
+"- He likes editing the code himself: end with one small thing he could change by hand, such as a number, a colour or a speed.",
+"- In the p5 languages, uploaded pictures are already loaded: draw one with image(img('name.png'), x, y) inside draw(), with no preload needed. Play a sound with playSound('name.wav') from an event such as mousePressed. Use only asset names from the list below. Never load anything from the internet.",
+"- index.html is only the page shell. Chuckity.pro puts script.js (or script.py, script.lua) and style.css into it by itself each time the game runs. Never add a <script src=\"script.js\"> tag or a style.css link to index.html, and never remove its p5 script line. If a game shows nothing, look for a mistake in the script first; do not change index.html to fix it.",
+"- Keep replies short and friendly. Plain text only outside code blocks."].join('\n');
+const chat=[]; let helperBusy=false;
+function chatAdd(who, cls){ const d=document.createElement('div'); d.className='mk-msg'+(cls?' '+cls:''); const b=document.createElement('b'); b.textContent=who; d.appendChild(b);
+  const body=document.createElement('div'); d.appendChild(body); const box=$('mkMsgs'); box.appendChild(d); box.scrollTop=box.scrollHeight; return body; }
+function renderHelper(body, text, done){
+  body.textContent='';
+  const addText=t=>{ t=t.trim(); if(!t) return; const p=document.createElement('p'); p.textContent=t; body.appendChild(p); };
+  const addCode=(tag, code)=>{ const pre=document.createElement('pre'); pre.textContent=code; body.appendChild(pre); if(!done) return;
+    const tg=tag.toLowerCase(), f=tg.includes('page.html')?'web':tg.includes('index.html')?'html':tg.includes('html')?(mk.lang==='html'?'web':'html'):tg.includes('css')?(mk.lang==='html'?'webcss':'css'):tg.includes('lua')?'lua':tg.includes('py')?'py':/js|javascript/.test(tg)?'js':LANGS[mk.lang].main, fname=FNAME[f];
+    const acts=document.createElement('div'); acts.className='acts';
+    /* a piece of code is pasted in by hand (Copy), or dropped in where the cursor is; only a block marked "whole file" can replace a file */
+    const put=document.createElement('button');
+    if(/whole\s*file/i.test(tag)){ put.textContent='Replace all of '+fname;
+      put.onclick=()=>{ mkSaveVersion('Before helper'); if(LANG_OF[f]&&LANG_OF[f]!==mk.lang) mkSetLang(LANG_OF[f]); mk.files[f]=code; if(mk.cur===f) mkEd.value=code; else mkShow(f); mkRun(); hooks.maker(); toast('Replaced '+fname+'. Your earlier code is under Versions.'); };
+    } else { put.textContent='Insert at my cursor';
+      put.onclick=()=>{ if(LANG_OF[f]&&LANG_OF[f]!==mk.lang) mkSetLang(LANG_OF[f]);
+        if(mk.cur!==f){ mkShow(f); toast('Opened '+fname+'. Click where this piece goes, then press Insert again.'); return; }
+        const piece=code.replace(/\s+$/,'')+'\n'; mkEd.focus(); let ok=false; try{ ok=document.execCommand('insertText', false, piece); }catch(e){}
+        if(!ok){ const s=mkEd.selectionStart, e2=mkEd.selectionEnd; mkEd.setRangeText(piece, s, e2, 'end'); }
+        mk.files[f]=mkEd.value; hooks.maker(); toast('Inserted into '+fname+' where your cursor was. Press Run to try it.'); }; }
+    const cp=document.createElement('button'); cp.textContent='Copy';
+    cp.onclick=()=>{ try{ navigator.clipboard.writeText(code).then(()=>toast('Copied. Click where it goes in '+fname+' and paste.')).catch(()=>toast('Copy was blocked. Select the code and copy it by hand.')); }catch(e){ toast('Copy was blocked. Select the code and copy it by hand.'); } };
+    acts.appendChild(put); acts.appendChild(cp); body.appendChild(acts); };
+  const re=/```([^\n`]*)\n([\s\S]*?)```/g; let i=0, m;
+  while((m=re.exec(text))){ addText(text.slice(i,m.index)); addCode(m[1].trim(), m[2]); i=re.lastIndex; }
+  addText(text.slice(i));
+  const box=$('mkMsgs'); box.scrollTop=box.scrollHeight;
+}
+async function helperSend(text){
+  helperBusy=true; $('mkSend').disabled=true;
+  chat.push({role:'user', content:text}); chatAdd('You','me').textContent=text;
+  const body=chatAdd('Helper'); body.textContent='Thinking…';
+  const d=makerData();
+  const ctx=HELPER_RULES+'\n\nProject name: '+d.name+'\nSelected language: '+LANGS[d.lang].label+'\nUploaded assets: '+(Object.keys(mk.assets).join(', ')||'none')+
+    LANGS[d.lang].tabs.map(t=>'\n\nCurrent '+t[1]+':\n'+(d.files[t[0]]||'')).join('');
+  const input=[{role:'user', content:ctx},{role:'assistant', content:'Got it. I will follow those rules.'}].concat(chat.slice(-11));
+  try{
+    const r=await cloud.sample(input,{cache:false, onText:o=>{ if(o&&o.text) renderHelper(body,o.text,false); }});
+    const out=(r&&r.text)||''; renderHelper(body, out||'I did not get an answer. Try asking again.', true); if(out) chat.push({role:'assistant', content:out}); else chat.pop();
+  }catch(e){ chat.pop(); const code=e&&e.code;
+    body.textContent = (e&&e.msg) ? e.msg : code==='not_granted' ? 'The helper is not available for this account here.' : code==='rate_limited' ? 'The helper is busy. Try again in a minute.' : 'The helper could not answer. Try again.'; }
+  helperBusy=false; $('mkSend').disabled=false;
+}
+$('mkChat').addEventListener('submit',e=>{ e.preventDefault(); const t=$('mkIn').value.trim(); if(!t||!cloud.sample||helperBusy) return; $('mkIn').value=''; helperSend(t); });
+function setupHelper(){
+  if(!cloud.sample){ $('mkHello').textContent='The helper is not available for this account in this view. Everything else in Chuckity.pro still works.'; return; }
+  $('mkHello').textContent='Tell me your game idea. I will ask a couple of questions, then we build it one small piece at a time: I explain a piece and where it goes, you put it into the code and press Run, and then we do the next piece.';
+  $('mkIn').disabled=false; $('mkSend').disabled=false;
+}
+
+/* arcade */
+async function renderArcade(){
+  const box=$('arList'); box.textContent='';
+  const hint=t=>{ const p=document.createElement('p'); p.className='hint'; p.textContent=t; box.appendChild(p); };
+  if(!cloud.db){ hint('The arcade could not be reached just now.'); return; }
+  const games=cloud.games; if(!games.length){ hint('No games yet. Press "Add to arcade" on a game you have made.'); return; }
+  let names={};
+  try{ const ids=Array.from(new Set(games.map(g=>g.by).filter(Boolean))); if(cloud.user&&ids.length) names=(await cloud.user.profiles(ids))||{}; }catch(e){}
+  box.textContent='';
+  games.forEach(g=>{ const row=document.createElement('div'); row.className='ar-row';
+    const nm=document.createElement('div'); nm.className='nm'; nm.textContent=g.name; const by=document.createElement('span'); by.textContent='by '+((names[g.by]&&names[g.by].name)||'Someone'); nm.appendChild(by);
+    const play=document.createElement('button'); play.className='go'; play.textContent='Play ▶'; play.onclick=()=>playGame(g);
+    row.appendChild(nm); row.appendChild(play);
+    if(g.by===cloud.uid){ const ed=document.createElement('button'); ed.textContent='Edit'; ed.title='Open this game in Chuckity.pro'; ed.onclick=()=>editGame(g); row.appendChild(ed); }
+    if(g.by===cloud.uid||cloud.canEdit){ const del=document.createElement('button'); del.textContent='✕'; del.title='Remove from the arcade'; del.onclick=()=>cloud.db.doc('arcade/'+g.id).delete().catch(()=>toast('Could not remove it.')); row.appendChild(del); }
+    box.appendChild(row); });
+}
+async function playGame(g){
+  closeAll(); $('plName').textContent=g.name; $('player').style.display='flex';
+  const assets={};
+  await Promise.all(g.assets.slice(0,40).map(a=>(a&&okId(a.id)&&typeof a.name==='string') ? fetchAsset(a.id).then(u=>{ assets[a.name]=u; }).catch(()=>{}) : null));
+  if($('player').style.display!=='flex') return;
+  runIn('plFrame', gameDoc(pickFiles(g.files), assets, g.lang), g.lang);
+}
+async function editGame(g){
+  if(cloud.proj){ await cloud.proj.adopt(g); }
+  else { mkSaveVersion('Before opening '+g.name); loadMaker({name:g.name, lang:g.lang, files:g.files, assets:g.assets, versions:mk.versions}); }
+  openMaker(); toast('Opened '+g.name+' in Chuckity.pro.');
+}
+arcadeStation.action=()=>{ closeAll(); actOpen(arcadeStation); $('arcade').style.display='block'; renderArcade(); };
+$('mkPub').onclick=()=>{
+  if(!cloud.db||!cloud.uid){ toast('The arcade could not be reached just now.'); return; }
+  if(cloud.viewOnly){ toast('This account cannot add games here.'); return; }
+  const d=makerData(), id=(cloud.uid+'-'+(mk.pid||slug(d.name))).replace(/[^A-Za-z0-9_-]/g,'-').slice(0,150);
+  const used={}; LANGS[d.lang].tabs.forEach(t=>{ used[t[0]]=d.files[t[0]]||''; });
+  const body={name:d.name, lang:d.lang, by:cloud.uid, pid:mk.pid||'', t:Date.now(), files:used, assets:d.assets};
+  if(JSON.stringify(body).length>230000){ toast('This game is too big for the arcade.'); return; }
+  cloud.db.doc('arcade/'+id).set(body).then(()=>toast('Added to the arcade.')).catch(()=>toast('Could not add it to the arcade.'));
+};
+
+
+/* ================= standalone part: where things are kept, who is signed in, and the helper ================= */
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{ closeAll(); $('maker').style.display='flex'; }));
+$('mkArc').onclick=()=>{ closeAll(); $('maker').style.display='none'; $('arcade').style.display='block'; renderArcade(); };
+
+/* kept in this browser only (used when nobody is signed in) */
+const localStore={ _w:[],
+  _ping(p){ this._w.forEach(w=>{ if(p.startsWith(w[0]+'/')) w[1](); }); },
+  async get(p){ try{ const v=localStorage.getItem('chk:'+p); return v?JSON.parse(v):null; }catch(e){ return null; } },
+  async set(p,d){ localStorage.setItem('chk:'+p, JSON.stringify(d)); this._ping(p); },
+  async del(p){ localStorage.removeItem('chk:'+p); this._ping(p); },
+  async list(c){ const out=[], pre='chk:'+c+'/'; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith(pre) && !k.slice(pre.length).includes('/')){ try{ out.push({id:k.slice(pre.length), data:JSON.parse(localStorage.getItem(k))}); }catch(e){} } } return out; },
+  watch(c,cb){ const f=()=>this.list(c).then(cb); this._w.push([c,f]); f(); } };
+
+const dayKey=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const newPid=()=>'p'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+let started=false;
+
+/* pictures and sounds are kept as small documents, so big ones are shrunk first */
+const ASSET_MAX=880000;
+function shrinkImage(dataUrl){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ let m=1024, q=0.88, out=dataUrl;
+    for(let i=0;i<6 && out.length>ASSET_MAX;i++){ const s=Math.min(1,m/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*s)); c.height=Math.max(1,Math.round(im.height*s));
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height); out=c.toDataURL('image/webp',q); if(!/^data:image\/webp/.test(out)) out=c.toDataURL('image/png'); m=Math.round(m*0.75); q-=0.08; }
+    res(out); }; im.onerror=()=>res(dataUrl); im.src=dataUrl; }); }
+
+function start(who){
+  if(started) return; started=true;
+  const uid=who.uid, base='users/'+uid+'/';
+  cloud.uid=uid; cloud.canEdit=!!who.admin;
+  cloud.db={doc:p=>({set:d=>store.set(p,d), delete:()=>store.del(p)})};
+  cloud.user={profiles:async ids=>{ const o={}; await Promise.all(ids.map(async id=>{ let d=null; try{ d=await store.get('users/'+id); }catch(e){} o[id]={name:(d&&d.name)||''}; })); return o; }};
+  store.set('users/'+uid,{name:who.name||'Someone', t:Date.now()}).catch(()=>{});
+  store.watch('arcade', rows=>{ cloud.games=rows.map(r=>{ const v=r.data||{}; return {id:r.id, name:String(v.name||'Game').slice(0,30), lang:okLang(v.lang), pid:okId(v.pid)?v.pid:'', by:typeof v.by==='string'?v.by:null, t:Number(v.t)||0,
+      files:(v.files&&typeof v.files==='object')?v.files:{}, assets:Array.isArray(v.assets)?v.assets:[]}; }).sort((a,b)=>b.t-a.t);
+    if($('arcade').style.display==='block') renderArcade(); });
+
+  /* projects: the same saving rules as in the world */
+  let mLoaded=false, lastM='', mq=Promise.resolve();
+  const saveNow=()=>{ if(!mLoaded||!mk.pid) return mq; const d=makerData(), j=JSON.stringify(d); if(j===lastM) return mq;
+    if(j.length>230000){ toast('This project is too big to save. Remove old versions or shrink the code.'); return mq; }
+    lastM=j; const pid=mk.pid; d.t=Date.now(); mq=mq.then(()=>store.set(base+'projects/'+pid, d)).catch(()=>toast('Could not save just now.')); return mq; };
+  const saveM=debounce(saveNow,1500);
+  const point=()=>{ const pid=mk.pid; mq=mq.then(()=>store.set(base+'state/maker',{pid})).catch(()=>{}); };
+  hooks.maker=()=>{ if(mLoaded) saveM(); };
+  cloud.diag=d=>{ store.set(base+'state/diag', d).catch(()=>{}); };
+  store.get(base+'state/maker').then(async d=>{
+    if(d&&okId(d.pid)){ mk.pid=d.pid; try{ const p=await store.get(base+'projects/'+d.pid); if(p) loadMaker(p); }catch(e){} mLoaded=true; lastM=JSON.stringify(makerData()); }
+    else { mk.pid=newPid(); mLoaded=true; lastM=''; point(); }
+  }).catch(()=>{ mk.pid=mk.pid||newPid(); mLoaded=true; });
+  const listProj=async()=>({docs:(await store.list(base+'projects')).map(r=>({id:r.id, data:()=>r.data}))});
+  cloud.proj={
+    save:()=>saveNow(), list:listProj, del:id=>store.del(base+'projects/'+id),
+    open:async id=>{ await saveNow(); const p=await store.get(base+'projects/'+id); if(!p) return false; resetMaker(); loadMaker(p); mk.pid=id; lastM=JSON.stringify(makerData()); point(); return true; },
+    fresh:async()=>{ await saveNow(); resetMaker(); mk.pid=newPid(); lastM=''; point(); await saveNow(); },
+    adopt:async g=>{ await saveNow(); if(okId(g.pid)){ try{ const p=await store.get(base+'projects/'+g.pid); if(p){ resetMaker(); loadMaker(p); mk.pid=g.pid; lastM=JSON.stringify(makerData()); point(); return; } }catch(e){} }
+      resetMaker(); loadMaker({name:g.name, lang:g.lang, files:g.files, assets:g.assets, versions:[]}); mk.pid=newPid(); lastM=''; point(); await saveNow(); }
+  };
+
+  /* art and sounds */
+  hooks.asset=async(name,file)=>{ try{
+      let data=mk.assets[name]; if(typeof data!=='string') return;
+      if(data.length>ASSET_MAX && mk.kinds[name]==='image'){ data=await shrinkImage(data); if(name in mk.assets){ mk.assets[name]=data; mkAssetList(); } }
+      if(data.length>ASSET_MAX){ $('mkAsMsg').textContent=name+' is too big to keep (the limit is about 600 KB), so it lasts only until this page is closed.'; return; }
+      const id=uid+'_'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+      await store.set('assets/'+id,{owner:uid, name:String(name).slice(0,80), kind:mk.kinds[name]==='sound'?'sound':'image', data, t:Date.now()});
+      if(!(name in mk.assets)) return; assetCache.set(id, Promise.resolve(data)); mk.ids[name]=id; hooks.maker();
+    }catch(e){ $('mkAsMsg').textContent='Could not store '+name+', so it lasts only until this page is closed.'; } };
+
+  /* time spent here, one small record a day (for the family activity summary later) */
+  const act={day:dayKey(), s:0, runs:0, helper:0, dirty:false, loaded:false};
+  store.get(base+'days/'+act.day).then(d=>{ if(d){ act.s=Number(d.s)||0; act.runs=Number(d.runs)||0; act.helper=Number(d.helper)||0; } act.loaded=true; }).catch(()=>{ act.loaded=true; });
+  const flush=()=>{ if(!act.dirty||!act.loaded) return; act.dirty=false; store.set(base+'days/'+act.day,{d:act.day, name:who.name||'', s:Math.round(act.s), runs:act.runs, helper:act.helper, t:Date.now()}).catch(()=>{}); };
+  let lastTick=Date.now();
+  setInterval(()=>{ const now=Date.now(), dt=(now-lastTick)/1000; lastTick=now; if(dayKey()!==act.day){ flush(); act.day=dayKey(); act.s=0; act.runs=0; act.helper=0; }
+    if(document.visibilityState==='visible' && document.hasFocus() && dt<30){ act.s+=dt; act.dirty=true; } },5000);
+  setInterval(flush,60000); addEventListener('pagehide',flush);
+  $('mkRun').addEventListener('click',()=>{ act.runs++; act.dirty=true; });
+
+  /* the helper */
+  const perDay=Number(CFG.helperPerDay)||80;
+  if(who.ai){ cloud.sample=async(input,opts)=>{
+      if(act.helper>=perDay) throw {code:'limit', msg:'That is all the helper questions for today ('+perDay+'). You can keep coding and pressing Run, and the helper is back tomorrow.'};
+      const sys=String(input[0].content), turns=input.slice(2), last=turns[turns.length-1]; let history=turns.slice(0,-1).map(m=>({role:m.role==='assistant'?'model':'user', text:String(m.content)}));
+      while(history.length && history[0].role!=='user') history.shift();
+      const text=await who.ai(sys, history, String(last.content), t=>{ if(opts&&opts.onText) opts.onText({text:t}); });
+      act.helper++; act.dirty=true; return {text, truncated:false}; }; }
+  setupHelper();
+  if(!who.ai) $('mkHello').textContent=who.local?'The helper needs you to be signed in. Everything else here works: write code, press Run, and your projects are kept in this browser.':'The helper is not switched on yet. Everything else here works.';
+  openMaker();
+}
+
+/* ---- who is here ---- */
+const gate=$('gate'), gMsg=$('gMsg'), gIn=$('gIn'), gLocal=$('gLocal'), gOut=$('gOut');
+function useLocal(){ store=localStore; gate.style.display='none'; $('banner').style.display='block'; $('banner').textContent='Not signed in: projects are kept in this browser only, and the helper is off.'; start({uid:'local', name:'Me', local:true}); }
+gLocal.onclick=useLocal;
+const hasFirebase=!!(CFG.firebase && CFG.firebase.apiKey);
+if(!hasFirebase){ gMsg.textContent='Sign-in is not set up yet. You can still write and run games; they are kept in this browser.'; gIn.style.display='none'; }
+else {
+  gMsg.textContent='Connecting…'; gIn.disabled=true;
+  const fail=setTimeout(()=>{ if(!window.FB){ gMsg.textContent='Could not reach the sign-in service. Check the internet connection and reload, or carry on without signing in.'; } },12000);
+  addEventListener('chuckity-fb',()=>{ clearTimeout(fail); const FB=window.FB;
+    if(FB.error){ gMsg.textContent='Sign-in could not start ('+FB.error+'). You can carry on without signing in.'; return; }
+    gIn.disabled=false; gMsg.textContent='Sign in with the Google account your family set up for this.';
+    gIn.onclick=()=>{ gMsg.textContent='Opening Google sign-in…'; FB.signIn().catch(e=>{ gMsg.textContent='Sign-in did not finish ('+String(e&&e.code||e&&e.message||e).slice(0,80)+'). Try again.'; }); };
+    gOut.onclick=()=>FB.signOut(); $('mkOut').onclick=()=>FB.signOut().then(()=>location.reload());
+    FB.onUser(async u=>{
+      if(!u){ if(started){ location.reload(); return; } gOut.style.display='none'; gIn.style.display=''; gMsg.textContent='Sign in with the Google account your family set up for this.'; return; }
+      gIn.style.display='none'; gMsg.textContent='Checking '+u.email+'…';
+      let entry=null, err='';
+      try{ entry=await FB.store.get('allowed/'+String(u.email||'').toLowerCase()); }catch(e){ err=String(e&&e.code||e); }
+      if(!entry){ gOut.style.display=''; gMsg.textContent=u.email+' is not on the list for Chuckity.pro'+(err&&!/permission/i.test(err)?' ('+err+')':'')+'. Ask a parent to add it, or sign out and use another account.'; return; }
+      store=FB.store; gate.style.display='none'; $('mkOut').style.display=''; $('mkWho').textContent=u.name||u.email;
+      start({uid:u.uid, name:String(u.name||u.email||'Someone').trim().split(/\s+/)[0].slice(0,14), admin:entry.admin===true,
+        ai:FB.ai?async(sys,history,text,onText)=>{ try{ return await FB.ai(sys,history,text,onText); }catch(e){ const m=String(e&&e.message||e); console.error('helper',e);
+            const busy=/429|quota|rate.?limit|exhaust/i.test(m);
+            throw {code:busy?'rate_limited':'error', msg:busy?'The helper has used up its free allowance for now. Try again in a little while.':/app.?check|recaptcha/i.test(m)?'The helper is blocked by the App Check step of the setup. A parent needs to finish it.':/permission|403|api.?key|not enabled|not been used/i.test(m)?'The helper is not switched on for this project yet. A parent needs to finish the setup.':''}; } }:null});
+    });
+  });
+}
+
+})();
+</script>
+</body>
+</html>
