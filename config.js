@@ -12,7 +12,7 @@ window.CHUCKITY_CONFIG = {
   },
   recaptchaKey: '6LczND8uAAAAAJHpjw1lPJgNxIZEmKO6MbFMVzjQ',          /* App Check site key (needed for the helper once App Check is enforced) */
   recaptchaKind: 'enterprise', /* 'enterprise' or 'v3', matching the kind of key above */
-  models: ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-flash'],  /* tried in order until one answers */
+  models: ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'],  /* tried in order until one answers */
   helperPerDay: 80,          /* helper questions per person per day */
   sdk: '13.1.0'              /* Firebase web SDK version loaded from gstatic.com */
 };
